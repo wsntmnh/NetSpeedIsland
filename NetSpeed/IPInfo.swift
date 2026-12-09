@@ -162,7 +162,7 @@ enum IPToolkit {
                     let alen = Int(dl.sdl_alen)
                     if alen == 6 && nlen + alen <= 12 {
                         let bytes = withUnsafeBytes(of: dl.sdl_data) { Array($0) }
-                        let mac = (0..<6).map { String(format: "%02X", UInt8(bitPattern: bytes[nlen + $0])) }.joined(separator: ":")
+                        let mac = (0..<6).map { String(format: "%02X", bytes[nlen + $0]) }.joined(separator: ":")
                         if mac != "00:00:00:00:00:00" {
                             results.append((iface: name, mac: mac))
                         }
