@@ -1,8 +1,10 @@
 import SwiftUI
+import UIKit
 
 struct ContentView: View {
     @StateObject private var monitor = SpeedMonitor.shared
     @StateObject private var tester = SpeedTester.shared
+    @StateObject private var ipInfo = IPInfo.shared
 
     var body: some View {
         ZStack {
@@ -47,6 +49,8 @@ struct ContentView: View {
                     }
 
                     speedTestCard
+
+                    networkInfoCard
 
                     notes
 
@@ -213,6 +217,85 @@ struct ContentView: View {
         return String(format: "%.1f MB/s", mbps / 8)
     }
 
+    // MARK: - 网络信息
+
+    private var networkInfoCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text("网络信息")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(.white)
+                Spacer()
+                if ipInfo.loading {
+                    ProgressView()
+                        .controlSize(.small)
+                        .tint(.white.opacity(0.6))
+                } else {
+                    Button {
+                        Task { await ipInfo.refresh() }
+                    } label: {
+                        Image(systemName: "arrow.clockwise")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(.white.opacity(0.55))
+                    }
+                }
+            }
+
+            infoRow(icon: "wifi", title: "本机 IP", value: ipInfo.localIP, sub: ipInfo.localKind)
+            Divider().overlay(.white.opacity(0.08))
+            infoRow(icon: "globe", title: "公网 IP", value: ipInfo.publicIP, sub: ipInfo.publicPlace)
+
+            if !ipInfo.message.isEmpty {
+                Text(ipInfo.message)
+                    .font(.system(size: 11.5))
+                    .foregroundStyle(Color(hex: 0xF0B37A))
+            }
+        }
+        .padding(18)
+        .background(.white.opacity(0.06))
+        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .task {
+            if ipInfo.updatedAt == nil { await ipInfo.refresh() }
+        }
+    }
+
+    private func infoRow(icon: String, title: String, value: String, sub: String) -> some View {
+        Button {
+            UIPasteboard.general.string = value
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: icon)
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(Color(hex: 0x4ADE80))
+                    .frame(width: 28, height: 28)
+                    .background(Color(hex: 0x4ADE80).opacity(0.14))
+                    .clipShape(Circle())
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .font(.system(size: 11))
+                        .foregroundStyle(.white.opacity(0.5))
+                    Text(value)
+                        .font(.system(size: 16, weight: .semibold, design: .rounded))
+                        .foregroundStyle(.white)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                    if !sub.isEmpty {
+                        Text(sub)
+                            .font(.system(size: 10.5))
+                            .foregroundStyle(.white.opacity(0.4))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                    }
+                }
+                Spacer(minLength: 8)
+                Image(systemName: "doc.on.doc")
+                    .font(.system(size: 11))
+                    .foregroundStyle(.white.opacity(0.25))
+            }
+        }
+        .buttonStyle(.plain)
+    }
+
     private var notes: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text("说明")
@@ -221,6 +304,7 @@ struct ContentView: View {
             Text("· 数值来自网卡累计字节数，每秒做一次差分，包含所有 App 的流量。")
             Text("· 岛上数字由扩展每秒自测，App 每 2 秒同步一次累计；「已同步」一直不涨就说明系统在拦更新。")
             Text("· 测速用 4 条并发连接打满带宽，一次约消耗 60–100MB 流量，建议 Wi‑Fi 下用。")
+            Text("· 本机 IP 取自 en0/蜂窝网卡；公网 IP 与归属地来自 Cloudflare，点一下即可复制。")
             Text("· 后台靠静默音频保活，会略微增加耗电；不用时记得点停止。")
         }
         .font(.system(size: 11.5))

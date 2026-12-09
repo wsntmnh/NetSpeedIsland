@@ -1,0 +1,134 @@
+import Foundation
+import Combine
+import Darwin
+
+/// 本机 IP + 公网 IP（Cloudflare meta，失败回落 ipinfo）
+@MainActor
+final class IPInfo: ObservableObject {
+    static let shared = IPInfo()
+
+    @Published var localIP = "—"
+    @Published var localKind = ""
+    @Published var publicIP = "—"
+    @Published var publicPlace = ""
+    @Published var loading = false
+    @Published var message = ""
+    @Published var updatedAt: Date?
+
+    private var inFlight = false
+    private(set) var allLocal: [(iface: String, ip: String)] = []
+
+    func refresh() async {
+        guard !inFlight else { return }
+        inFlight = true
+        loading = true
+        message = ""
+        defer {
+            inFlight = false
+            loading = false
+        }
+
+        let locals = IPToolkit.localIPv4()
+        allLocal = locals
+
+        if let wifi = locals.first(where: { $0.iface.hasPrefix("en") }) {
+            localIP = wifi.ip
+            localKind = "Wi‑Fi"
+        } else if let cell = locals.first(where: { $0.iface.hasPrefix("pdp_ip") }) {
+            localIP = cell.ip
+            localKind = "蜂窝数据"
+        } else if let other = locals.first {
+            localIP = other.ip
+            localKind = other.iface
+        } else {
+            localIP = "—"
+            localKind = "无网络"
+        }
+
+        do {
+            let meta = try await fetchCloudflare()
+            publicIP = meta.clientIp ?? "—"
+            let pieces = [meta.city, meta.country].compactMap { $0 }.filter { !$0.isEmpty }
+            var place = pieces.joined(separator: " · ")
+            if let org = meta.asOrganization, !org.isEmpty {
+                place = place.isEmpty ? org : place + " · " + org
+            }
+            publicPlace = place
+            updatedAt = Date()
+        } catch {
+            if let ip = try? await fetchIPify() {
+                publicIP = ip
+                publicPlace = "归属未知"
+                updatedAt = Date()
+            } else {
+                publicIP = "—"
+                publicPlace = "查不到公网 IP（可能被网络拦截）"
+                message = "公网 IP 查询失败"
+            }
+        }
+    }
+
+    // MARK: - 公网接口
+
+    private struct CloudflareMeta: Decodable {
+        let clientIp: String?
+        let city: String?
+        let country: String?
+        let asOrganization: String?
+    }
+
+    private func fetchCloudflare() async throws -> CloudflareMeta {
+        var request = URLRequest(url: URL(string: "https://speed.cloudflare.com/meta")!)
+        request.cachePolicy = .reloadIgnoringLocalAndRemoteCacheData
+        request.timeoutInterval = 10
+        let (data, _) = try await URLSession.shared.data(for: request)
+        return try JSONDecoder().decode(CloudflareMeta.self, from: data)
+    }
+
+    private struct IPifyAnswer: Decodable {
+        let ip: String
+    }
+
+    private func fetchIPify() async throws -> String {
+        var request = URLRequest(url: URL(string: "https://api.ipify.org?format=json")!)
+        request.cachePolicy = .reloadIgnoringLocalAndRemoteCacheData
+        request.timeoutInterval = 10
+        let (data, _) = try await URLSession.shared.data(for: request)
+        return try JSONDecoder().decode(IPifyAnswer.self, from: data).ip
+    }
+}
+
+enum IPToolkit {
+    /// 遍历所有 IPv4 地址（排除回环与 0.0.0.0）
+    static func localIPv4() -> [(iface: String, ip: String)] {
+        var results: [(iface: String, ip: String)] = []
+        var head: UnsafeMutablePointer<ifaddrs>?
+        guard getifaddrs(&head) == 0, let first = head else { return [] }
+        var cursor = first
+        while true {
+            let entry = cursor.pointee
+            if let address = entry.ifa_addr, address.pointee.sa_family == UInt8(AF_INET) {
+                let name = String(cString: entry.ifa_name)
+                if !name.hasPrefix("lo") {
+                    var host = [CChar](repeating: 0, count: 64)
+                    let ok = getnameinfo(address,
+                                         socklen_t(address.pointee.sa_len),
+                                         &host,
+                                         socklen_t(host.count),
+                                         nil, 0,
+                                         NI_NUMERICHOST)
+                    if ok == 0 {
+                        let ip = String(cString: host)
+                        if ip != "0.0.0.0" {
+                            results.append((iface: name, ip: ip))
+                        }
+                    }
+                }
+            }
+            guard let next = entry.ifa_next else { break }
+            cursor = next
+        }
+        freeifaddrs(head)
+        return results
+    }
+}
