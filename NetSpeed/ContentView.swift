@@ -243,6 +243,8 @@ struct ContentView: View {
 
             infoRow(icon: "wifi", title: "本机 IP", value: ipInfo.localIP, sub: ipInfo.localKind)
             Divider().overlay(.white.opacity(0.08))
+            infoRow(icon: "number", title: "MAC 地址", value: ipInfo.macText, sub: ipInfo.macKind)
+            Divider().overlay(.white.opacity(0.08))
             infoRow(icon: "globe", title: "公网 IP", value: ipInfo.publicIP, sub: ipInfo.publicPlace)
 
             if !ipInfo.message.isEmpty {

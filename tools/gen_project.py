@@ -302,7 +302,7 @@ COMMON = """\t\t\t\tALWAYS_SEARCH_USER_PATHS = NO;
 APP_SETTINGS = """\t\t\t\tASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 \t\t\t\tASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 \t\t\t\tCODE_SIGN_STYLE = Automatic;
-\t\t\t\tCURRENT_PROJECT_VERSION = 4;
+\t\t\t\tCURRENT_PROJECT_VERSION = 5;
 \t\t\t\tENABLE_PREVIEWS = YES;
 \t\t\t\tGENERATE_INFOPLIST_FILE = YES;
 \t\t\t\tINFOPLIST_FILE = NetSpeed/Info.plist;
@@ -317,7 +317,7 @@ APP_SETTINGS = """\t\t\t\tASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 \t\t\t\t\t"$(inherited)",
 \t\t\t\t\t"@executable_path/Frameworks",
 \t\t\t\t);
-\t\t\t\tMARKETING_VERSION = 1.2.0;
+\t\t\t\tMARKETING_VERSION = 1.3.0;
 \t\t\t\tPRODUCT_BUNDLE_IDENTIFIER = com.example.netspeed;
 \t\t\t\tPRODUCT_NAME = "$(TARGET_NAME)";
 \t\t\t\tSWIFT_EMIT_LOC_STRINGS = YES;
@@ -326,7 +326,7 @@ APP_SETTINGS = """\t\t\t\tASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 
 WG_SETTINGS = """\t\t\t\tAPPLICATION_EXTENSION_API_ONLY = YES;
 \t\t\t\tCODE_SIGN_STYLE = Automatic;
-\t\t\t\tCURRENT_PROJECT_VERSION = 4;
+\t\t\t\tCURRENT_PROJECT_VERSION = 5;
 \t\t\t\tGENERATE_INFOPLIST_FILE = YES;
 \t\t\t\tINFOPLIST_FILE = NetSpeedWidget/Info.plist;
 \t\t\t\tINFOPLIST_KEY_CFBundleDisplayName = "网速岛组件";
@@ -336,7 +336,7 @@ WG_SETTINGS = """\t\t\t\tAPPLICATION_EXTENSION_API_ONLY = YES;
 \t\t\t\t\t"@executable_path/Frameworks",
 \t\t\t\t\t"@executable_path/../../Frameworks",
 \t\t\t\t);
-\t\t\t\tMARKETING_VERSION = 1.2.0;
+\t\t\t\tMARKETING_VERSION = 1.3.0;
 \t\t\t\tPRODUCT_BUNDLE_IDENTIFIER = com.example.netspeed.widget;
 \t\t\t\tPRODUCT_NAME = "$(TARGET_NAME)";
 \t\t\t\tSKIP_INSTALL = YES;

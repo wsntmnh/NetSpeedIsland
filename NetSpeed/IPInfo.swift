@@ -9,6 +9,8 @@ final class IPInfo: ObservableObject {
 
     @Published var localIP = "—"
     @Published var localKind = ""
+    @Published var macText = "—"
+    @Published var macKind = ""
     @Published var publicIP = "—"
     @Published var publicPlace = ""
     @Published var loading = false
@@ -43,6 +45,17 @@ final class IPInfo: ObservableObject {
         } else {
             localIP = "—"
             localKind = "无网络"
+        }
+
+        if let mac = IPToolkit.macAddresses().first(where: { $0.iface.hasPrefix("en") }) {
+            macText = mac.mac
+            macKind = "Wi‑Fi 网卡 en0"
+        } else if let mac = IPToolkit.macAddresses().first {
+            macText = mac.mac
+            macKind = mac.iface
+        } else {
+            macText = "—"
+            macKind = "读不到（iOS 已限制）"
         }
 
         do {
@@ -121,6 +134,37 @@ enum IPToolkit {
                         let ip = String(cString: host)
                         if ip != "0.0.0.0" {
                             results.append((iface: name, ip: ip))
+                        }
+                    }
+                }
+            }
+            guard let next = entry.ifa_next else { break }
+            cursor = next
+        }
+        freeifaddrs(head)
+        return results
+    }
+
+    /// 读 AF_LINK 里的链路层地址（en0 的 MAC）。iOS 若已抹成 02:00:00:00:00:00 会原样返回，由界面标注
+    static func macAddresses() -> [(iface: String, mac: String)] {
+        var results: [(iface: String, mac: String)] = []
+        var head: UnsafeMutablePointer<ifaddrs>?
+        guard getifaddrs(&head) == 0, let first = head else { return [] }
+        var cursor = first
+        while true {
+            let entry = cursor.pointee
+            if let address = entry.ifa_addr, address.pointee.sa_family == UInt8(AF_LINK) {
+                let name = String(cString: entry.ifa_name)
+                let skip = name.hasPrefix("lo") || name.hasPrefix("awdl") || name.hasPrefix("llw") || name.hasPrefix("utun") || name.hasPrefix("gif") || name.hasPrefix("stf")
+                if !skip {
+                    let dl = address.withMemoryRebound(to: sockaddr_dl.self, capacity: 1) { $0.pointee }
+                    let nlen = Int(dl.sdl_nlen)
+                    let alen = Int(dl.sdl_alen)
+                    if alen == 6 && nlen + alen <= 12 {
+                        let bytes = withUnsafeBytes(of: dl.sdl_data) { Array($0) }
+                        let mac = (0..<6).map { String(format: "%02X", UInt8(bitPattern: bytes[nlen + $0])) }.joined(separator: ":")
+                        if mac != "00:00:00:00:00:00" {
+                            results.append((iface: name, mac: mac))
                         }
                     }
                 }
