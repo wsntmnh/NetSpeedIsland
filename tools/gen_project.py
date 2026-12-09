@@ -53,7 +53,8 @@ for f in APP_FILES:
     w(f'\t\t{uid("FR", idx)} /* {f} */ = {{isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = {f}; sourceTree = "<group>"; }};')
 for f in WIDGET_FILES:
     idx += 1
-    w(f'\t\t{uid("FR", idx)} /* {f} */ = {{isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = {f}; sourceTree = "<group>"; }};')
+    path = "../NetSpeed/SpeedAttributes.swift" if f == "SpeedAttributes.swift" else f
+    w(f'\t\t{uid("FR", idx)} /* {f} */ = {{isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = {f}; path = {path}; sourceTree = "<group>"; }};')
 for f in APP_RESOURCES:
     idx += 1
     w(f'\t\t{uid("FR", idx)} /* {f} */ = {{isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = {f}; sourceTree = "<group>"; }};')

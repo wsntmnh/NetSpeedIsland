@@ -24,8 +24,8 @@
 		FR0000000000000000000003 /* SpeedMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeedMonitor.swift; sourceTree = "<group>"; };
 		FR0000000000000000000004 /* SpeedAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeedAttributes.swift; sourceTree = "<group>"; };
 		FR0000000000000000000005 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
-		FR0000000000000000000006 /* NetSpeedWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetSpeedWidget.swift; sourceTree = "<group>"; };
-		FR0000000000000000000007 /* SpeedAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeedAttributes.swift; sourceTree = "<group>"; };
+		FR0000000000000000000006 /* NetSpeedWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = NetSpeedWidget.swift; path = NetSpeedWidget.swift; sourceTree = "<group>"; };
+		FR0000000000000000000007 /* SpeedAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SpeedAttributes.swift; path = ../NetSpeed/SpeedAttributes.swift; sourceTree = "<group>"; };
 		FR0000000000000000000008 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		FR0000000000000000000080 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		FR0000000000000000000081 /* Info.plist (widget) */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
