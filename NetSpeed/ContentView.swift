@@ -58,7 +58,7 @@ struct ContentView: View {
             Text("网速岛")
                 .font(.system(size: 26, weight: .bold))
                 .foregroundStyle(.white)
-            Text(monitor.running ? "正在推送，抬起手机看灵动岛" : "点下面的按钮，网速会挂到灵动岛上")
+            Text(monitor.running ? "已同步 \(monitor.pushCount) 次 · \(monitor.pushAgoText)" : "点下面的按钮，网速会挂到灵动岛上")
                 .font(.system(size: 12.5))
                 .foregroundStyle(.white.opacity(0.65))
         }
@@ -106,6 +106,7 @@ struct ContentView: View {
                 .foregroundStyle(.white.opacity(0.45))
             Text("· 数值来自网卡累计字节数，每秒做一次差分，包含所有 App 的流量。")
             Text("· 灵动岛只有 iPhone 14 Pro 及之后的机型有，其它机型会在锁屏实时活动里显示。")
+            Text("· 岛上数字由扩展每秒自测，App 每 2 秒同步一次累计；「已同步」一直不涨就说明系统在拦更新。")
             Text("· 后台靠静默音频保活，会略微增加耗电；不用时记得点停止。")
         }
         .font(.system(size: 11.5))

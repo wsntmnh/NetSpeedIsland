@@ -4,58 +4,6 @@ import ActivityKit
 import AVFoundation
 import Darwin
 
-/// 读取各网卡累计字节数。en* 是 Wi‑Fi/蜂窝主接口，pdp_ip* 是蜂窝数据。
-func readInterfaceBytes() -> (down: UInt64, up: UInt64) {
-    var down: UInt64 = 0
-    var up: UInt64 = 0
-    var head: UnsafeMutablePointer<ifaddrs>?
-    guard getifaddrs(&head) == 0, let first = head else { return (0, 0) }
-    var cursor = first
-    while true {
-        let entry = cursor.pointee
-        if let address = entry.ifa_addr, address.pointee.sa_family == UInt8(AF_LINK), let raw = entry.ifa_data {
-            let name = String(cString: entry.ifa_name)
-            if name.hasPrefix("en") || name.hasPrefix("pdp_ip") {
-                let stats = raw.assumingMemoryBound(to: if_data.self).pointee
-                down += UInt64(stats.ifi_ibytes)
-                up += UInt64(stats.ifi_obytes)
-            }
-        }
-        guard let next = entry.ifa_next else { break }
-        cursor = next
-    }
-    freeifaddrs(head)
-    return (down, up)
-}
-
-enum NetFormat {
-    static func rate(_ bytesPerSecond: Double) -> String {
-        if bytesPerSecond < 1024 { return String(format: "%.0f B/s", bytesPerSecond) }
-        let kb = bytesPerSecond / 1024
-        if kb < 1024 { return String(format: "%.0f KB/s", kb) }
-        let mb = kb / 1024
-        if mb < 1024 { return String(format: mb < 10 ? "%.2f MB/s" : "%.1f MB/s", mb) }
-        return String(format: "%.2f GB/s", mb / 1024)
-    }
-
-    /// 灵动岛里的紧凑写法：去掉单位后半截，省宽度
-    static func compact(_ bytesPerSecond: Double) -> String {
-        if bytesPerSecond < 1024 { return "0K" }
-        let kb = bytesPerSecond / 1024
-        if kb < 1000 { return String(format: "%.0fK", kb) }
-        let mb = kb / 1024
-        if mb < 1000 { return String(format: mb < 10 ? "%.1fM" : "%.0fM", mb) }
-        return String(format: "%.1fG", mb / 1024)
-    }
-
-    static func total(_ bytes: UInt64) -> String {
-        let value = Double(bytes)
-        if value < 1024 * 1024 { return String(format: "%.1f KB", value / 1024) }
-        if value < 1024 * 1024 * 1024 { return String(format: "%.1f MB", value / 1024 / 1024) }
-        return String(format: "%.2f GB", value / 1024 / 1024 / 1024)
-    }
-}
-
 @MainActor
 final class SpeedMonitor: ObservableObject {
     static let shared = SpeedMonitor()
@@ -67,6 +15,8 @@ final class SpeedMonitor: ObservableObject {
     @Published var running = false
     @Published var message = ""
     @Published var islandReady = false
+    @Published var pushCount = 0
+    @Published var pushAgoText = "尚未同步"
 
     private var timer: Timer?
     private var activity: Activity<SpeedAttributes>?
@@ -75,6 +25,7 @@ final class SpeedMonitor: ObservableObject {
     private var lastDate = Date()
     private var player: AVAudioPlayer?
     private var lastIslandPush = Date.distantPast
+    private var lastPushDate: Date?
 
     private init() {}
 
@@ -83,7 +34,7 @@ final class SpeedMonitor: ObservableObject {
     func start() {
         guard !running else { return }
         message = ""
-        let sample = readInterfaceBytes()
+        let sample = NetCounters.read()
         lastDown = sample.down
         lastUp = sample.up
         lastDate = Date()
@@ -112,7 +63,7 @@ final class SpeedMonitor: ObservableObject {
     // MARK: 采样
 
     private func tick() {
-        let sample = readInterfaceBytes()
+        let sample = NetCounters.read()
         let now = Date()
         let elapsed = max(0.2, now.timeIntervalSince(lastDate))
 
@@ -131,8 +82,12 @@ final class SpeedMonitor: ObservableObject {
         downText = NetFormat.rate(downRate)
         upText = NetFormat.rate(upRate)
 
-        // Live Activity 不用每秒都推，1.5 秒一次就够顺，太密系统会节流
-        if now.timeIntervalSince(lastIslandPush) >= 1.5 {
+        if let last = lastPushDate {
+            pushAgoText = String(format: "%.0f 秒前", now.timeIntervalSince(last))
+        }
+
+        // 2 秒同步一次累计与会话数据；岛上的速率数字由扩展自己每秒刷新
+        if now.timeIntervalSince(lastIslandPush) >= 2.0 {
             lastIslandPush = now
             pushIsland(downRate: downRate, upRate: upRate)
         }
@@ -164,6 +119,7 @@ final class SpeedMonitor: ObservableObject {
                 pushType: nil
             )
             islandReady = true
+            pushCount += 1
         } catch {
             islandReady = false
             message = "灵动岛起不来：\(error.localizedDescription)"
@@ -172,6 +128,8 @@ final class SpeedMonitor: ObservableObject {
 
     private func pushIsland(downRate: Double, upRate: Double) {
         guard let activity = activity else { return }
+        pushCount += 1
+        lastPushDate = Date()
         let state = SpeedAttributes.ContentState(
             downText: downText,
             upText: upText,
