@@ -44,7 +44,7 @@ final class SpeedTester: ObservableObject {
         }
     }
 
-    private let cfDown = URL(string: "https://speed.cloudflare.com/__down")!
+    private let cfDown = URL(string: "https://speed.cloudflare.com/__down?bytes=50000000")!
     private let cfUp = URL(string: "https://speed.cloudflare.com/__up")!
 
     /// 国内回落源（清华镜像的 ISO，支持 Range，单文件够大）
@@ -72,7 +72,7 @@ final class SpeedTester: ObservableObject {
         progress = 0.1
 
         phase = .download
-        var mbps = await measureDownload(url: cfDown.appending(query: "bytes=50000000"), seconds: 5, streams: 4)
+        var mbps = await measureDownload(url: cfDown, seconds: 5, streams: 4)
         if mbps < 0.3 {
             note = "Cloudflare 太慢，改用国内镜像"
             mbps = await measureDownload(url: fallbackDown, seconds: 6, streams: 4)
@@ -106,7 +106,7 @@ final class SpeedTester: ObservableObject {
 
     private func measurePing() async -> [Double] {
         var values: [Double] = []
-        let url = cfDown.appending(query: "bytes=0")
+        let url = URL(string: "https://speed.cloudflare.com/__down?bytes=0")!
         var request = URLRequest(url: url)
         request.cachePolicy = .reloadIgnoringLocalCacheData
         request.timeoutInterval = 8
