@@ -160,7 +160,7 @@ final class SpeedMonitor: ObservableObject {
         do {
             activity = try Activity.request(
                 attributes: attributes,
-                content: ActivityContent(state: state, stalenessDate: Date().addingTimeInterval(30)),
+                content: ActivityContent(state: state, staleDate: Date().addingTimeInterval(30)),
                 pushType: nil
             )
             islandReady = true
@@ -182,7 +182,7 @@ final class SpeedMonitor: ObservableObject {
             updatedAt: Date()
         )
         Task {
-            await activity.update(ActivityContent(state: state, stalenessDate: Date().addingTimeInterval(30)))
+            await activity.update(ActivityContent(state: state, staleDate: Date().addingTimeInterval(30)))
         }
     }
 
