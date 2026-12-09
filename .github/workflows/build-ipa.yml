@@ -1,0 +1,59 @@
+name: Build unsigned IPA
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Show toolchain
+        run: |
+          xcodebuild -version
+          xcodebuild -list -project "NetSpeed.xcodeproj"
+
+      - name: Build (unsigned)
+        run: |
+          xcodebuild -project "NetSpeed.xcodeproj" \
+            -scheme "NetSpeed" \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build/dd \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Package Payload into IPA
+        run: |
+          python3 - <<'PY'
+          import zipfile, shutil, pathlib
+          app = pathlib.Path("build/dd/Build/Products/Release-iphoneos/NetSpeed.app")
+          payload = pathlib.Path("build/Payload")
+          if payload.exists(): shutil.rmtree(payload)
+          payload.mkdir(parents=True)
+          shutil.copytree(app, payload / app.name, symlinks=True)
+          out = pathlib.Path("build/NetSpeed-unsigned.ipa")
+          with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+              for p in sorted(payload.rglob("*")):
+                  arc = "Payload/" + str(p.relative_to(payload))
+                  if p.is_dir(): z.writestr(arc + "/", b"")
+                  else: z.write(p, arc)
+          print("ipa bytes:", out.stat().st_size)
+          PY
+          unzip -l build/NetSpeed-unsigned.ipa | grep -i "appex" | head -5
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: NetSpeed-unsigned-ipa
+          path: build/NetSpeed-unsigned.ipa
+          retention-days: 30
